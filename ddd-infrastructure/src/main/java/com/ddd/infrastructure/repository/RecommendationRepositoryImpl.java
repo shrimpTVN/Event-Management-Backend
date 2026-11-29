@@ -28,6 +28,17 @@ public class RecommendationRepositoryImpl implements RecommendationRepository {
               AND e.date_happen >= :dayStart
               AND (e.date_open IS NULL OR e.date_open <= :now)
               AND e.date_close IS NOT NULL
+              AND (
+                  e.school_id IS NULL
+                  OR EXISTS (
+                      SELECT 1 FROM student_profiles sp
+                      JOIN majors m ON m.id = sp.major_id
+                      WHERE sp.user_id = :student
+                        AND sp.is_active
+                        AND m.is_active
+                        AND m.school_id = e.school_id
+                  )
+              )
               AND NOT EXISTS (
                   SELECT 1 FROM registrations held
                   WHERE held.event_id = e.id AND held.user_id = :student AND held.status <> 'CANCELLED'

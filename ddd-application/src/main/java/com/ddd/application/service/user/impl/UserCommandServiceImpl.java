@@ -10,6 +10,7 @@ import com.ddd.application.dto.user.UserSummaryDto;
 import com.ddd.application.mapper.StaffProfileDtoMapper;
 import com.ddd.application.mapper.StudentProfileDtoMapper;
 import com.ddd.application.mapper.UserDtoMapper;
+import com.ddd.application.service.event.cache.RecommendationCacheService;
 import com.ddd.application.service.user.UserCommandService;
 import com.ddd.domain.enums.FanpageRoleEnum;
 import com.ddd.domain.exception.BusinessException;
@@ -56,6 +57,7 @@ public class UserCommandServiceImpl implements UserCommandService {
     private final StaffProfileDtoMapper staffProfileDtoMapper;
     private final SecurityContextPort securityContextPort;
     private final FanpageMemberRepository fanpageMemberRepository;
+    private final RecommendationCacheService recommendationCacheService;
 
     @Override
     public Long createUser(UserDto userDto, String roleName) {
@@ -136,6 +138,7 @@ public class UserCommandServiceImpl implements UserCommandService {
 
         updateProfileFields(profile, updateDto);
         studentProfileJpaRepository.save(profile);
+        recommendationCacheService.evictAfterCommit(user.getId());
 
         StudentProfileJpaEntity savedProfile = studentProfileJpaRepository.findByEmail(email)
                 .orElse(profile);
@@ -163,6 +166,7 @@ public class UserCommandServiceImpl implements UserCommandService {
 
         updateProfileFields(profile, updateDto);
         studentProfileJpaRepository.save(profile);
+        recommendationCacheService.evictAfterCommit(user.getId());
 
         StudentProfileJpaEntity savedProfile = studentProfileJpaRepository.findByUserId(user.getId())
                 .orElse(profile);
