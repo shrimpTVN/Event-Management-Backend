@@ -38,12 +38,12 @@ public interface EventJpaRepository extends JpaRepository<EventJpaEntity, Long>,
     @EntityGraph(attributePaths = {"eventType", "criteria", "fanpage", "semester"})
     Page<EventJpaEntity> findWithDetailsByFanpage_IdAndIsActiveTrue(Long fanpageId, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"eventType", "criteria", "fanpage", "semester", "eventPoints", "eventPoints.pointCategory"})
+    @EntityGraph(attributePaths = {"eventType", "criteria", "fanpage", "semester", "school", "eventPoints", "eventPoints.pointCategory"})
     List<EventJpaEntity> findByIdInAndIsActiveTrue(java.util.Collection<Long> ids);
 
     boolean existsByIdAndFanpageId(Long eventId, Long fanpageId);
 
-    @EntityGraph(attributePaths = {"eventType", "criteria", "fanpage", "semester", "eventPoints", "eventPoints.pointCategory"})
+    @EntityGraph(attributePaths = {"eventType", "criteria", "fanpage", "semester", "school", "eventPoints", "eventPoints.pointCategory"})
     @Query("SELECT DISTINCT e FROM EventJpaEntity e WHERE e.status = :status AND e.isActive = true " +
            "AND e.dateHappen >= :today AND e.dateClose >= :today " +
            "AND (e.dateOpen IS NULL OR e.dateOpen <= :today)")

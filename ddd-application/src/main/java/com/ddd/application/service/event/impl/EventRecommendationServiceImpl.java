@@ -40,6 +40,7 @@ public class EventRecommendationServiceImpl implements EventRecommendationServic
     private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final UserJpaRepository userJpaRepository;
+    private final StudentProfileJpaRepository studentProfileJpaRepository;
     private final SemesterJpaRepository semesterJpaRepository;
     private final AcademicYearJpaRepository academicYearJpaRepository;
     private final PointCategoryJpaRepository pointCategoryJpaRepository;
@@ -90,6 +91,7 @@ public class EventRecommendationServiceImpl implements EventRecommendationServic
 
         // 5. Query upcoming published events (eagerly fetched via @EntityGraph with DISTINCT)
         Instant now = Instant.now();
+        Long studentSchoolId = resolveStudentSchoolId(user.getId());
         List<EventJpaEntity> upcomingEvents = eventJpaRepository.findUpcomingPublishedEvents(EventStatusEnum.PUBLISHED, now);
 
         // 6. Query user's registered event IDs to filter out already registered events
@@ -146,6 +148,11 @@ public class EventRecommendationServiceImpl implements EventRecommendationServic
         // 10. Score candidate events
         List<ScoredCandidate> scoredCandidates = new ArrayList<>();
         for (EventJpaEntity event : upcomingEvents) {
+            // Filter 0: Event is restricted to another school
+            if (event.getSchool() != null && !Objects.equals(event.getSchool().getId(), studentSchoolId)) {
+                continue;
+            }
+
             // Filter 1: Student is already registered
             if (registeredEventIds.contains(event.getId())) {
                 continue;
@@ -410,6 +417,16 @@ public class EventRecommendationServiceImpl implements EventRecommendationServic
                 ? list.subList(start, end)
                 : Collections.emptyList();
         return new PageImpl<>(pageList, pageable, list.size());
+    }
+
+    private Long resolveStudentSchoolId(Long userId) {
+        return studentProfileJpaRepository.findByUserId(userId)
+                .filter(sp -> Boolean.TRUE.equals(sp.getIsActive()))
+                .map(StudentProfileJpaEntity::getMajor)
+                .filter(m -> Boolean.TRUE.equals(m.getIsActive()))
+                .map(MajorJpaEntity::getSchool)
+                .map(SchoolJpaEntity::getId)
+                .orElse(null);
     }
 
     private SemesterJpaEntity resolveActiveSemester() {
