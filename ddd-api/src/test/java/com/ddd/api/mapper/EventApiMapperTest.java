@@ -1,6 +1,7 @@
 package com.ddd.api.mapper;
 
 import com.ddd.application.dto.event.EventInfoDto;
+import com.ddd.application.dto.event.EventRegistrationCountDto;
 import com.ddd.application.dto.recommendation.EventRecommendationDto;
 import com.ddd.application.dto.recommendation.PointCategoryGainDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -47,8 +48,10 @@ class EventApiMapperTest {
 
     @Test
     void sharedEventMapperUsesRegistrationDataWithoutRecommendationContext() {
-        var response = mapper.toResponseDto(event().withRegistrationInfo(12, false, true, true));
+        var response = mapper.toResponseDto(event().withRegistrationInfo(12, 7, 5, false, true, true));
         assertEquals(12L, response.registeredCount());
+        assertEquals(7L, response.maleRegisteredCount());
+        assertEquals(5L, response.femaleRegisteredCount());
         assertTrue(response.isFull());
         assertTrue(response.registrationClosed());
         assertFalse(response.isFollowFanpage());
@@ -62,6 +65,28 @@ class EventApiMapperTest {
                 "Club", 2L, null, null, true, true, null, Instant.now(), List.of(),
                 0L, false, false, false, true);
         assertTrue(mapper.toResponseDto(constrained).genderConstraint());
+    }
+
+    @Test
+    void mapsEventRegistrationCountDtoWithExpectedJsonKeys() {
+        var dto = new EventRegistrationCountDto(
+                42L, 100, 40, 60, true, 55L, 40L, 15L, false, true, false, false
+        );
+
+        var response = mapper.toRegistrationCountResponseDto(dto);
+        var json = new ObjectMapper().findAndRegisterModules().valueToTree(response);
+
+        assertEquals(42L, json.path("eventId").asLong());
+        assertEquals(55L, json.path("registeredCount").asLong());
+        assertEquals(40L, json.path("maleRegisteredCount").asLong());
+        assertEquals(15L, json.path("femaleRegisteredCount").asLong());
+        assertFalse(json.path("isFull").asBoolean());
+        assertTrue(json.path("isMaleFull").asBoolean());
+        assertFalse(json.path("isFemaleFull").asBoolean());
+        assertFalse(json.path("registrationClosed").asBoolean());
+        assertFalse(json.has("full"));
+        assertFalse(json.has("maleFull"));
+        assertFalse(json.has("femaleFull"));
     }
 
     private EventInfoDto event() {

@@ -1,6 +1,7 @@
 package com.ddd.application.service.event.impl;
 
 import com.ddd.application.dto.event.EventInfoDto;
+import com.ddd.application.service.event.impl.EventRegistrationCountHelper.RegistrationCounts;
 import com.ddd.domain.enums.FollowingStatusEnum;
 import com.ddd.infrastructure.repository.jpaRepository.FollowingJpaRepository;
 import com.ddd.infrastructure.repository.jpaRepository.RegistrationJpaRepository;
@@ -11,7 +12,6 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -22,8 +22,8 @@ public class EventResponseEnricher {
 
     public EventInfoDto enrich(EventInfoDto event, Long userId) {
         var now = clock.instant();
-        Long count = registrations.countActiveRegistrationsByEventId(event.id());
-        return withRegistrationInfo(event, count == null ? 0 : count, followedFanpages(userId), now);
+        RegistrationCounts counts = EventRegistrationCountHelper.countByEventId(registrations, event.id());
+        return withRegistrationInfo(event, counts, followedFanpages(userId), now);
     }
 
     public Page<EventInfoDto> enrich(Page<EventInfoDto> page, Long userId) {
@@ -32,10 +32,14 @@ public class EventResponseEnricher {
         }
         var now = clock.instant();
         var ids = page.getContent().stream().map(EventInfoDto::id).toList();
-        var counts = registrations.countActiveRegistrationsByEventIds(ids).stream()
-                .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).longValue()));
+        var counts = EventRegistrationCountHelper.countByEventIds(registrations, ids);
         var followed = followedFanpages(userId);
-        return page.map(event -> withRegistrationInfo(event, counts.getOrDefault(event.id(), 0L), followed, now));
+        return page.map(event -> withRegistrationInfo(
+                event,
+                counts.getOrDefault(event.id(), RegistrationCounts.EMPTY),
+                followed,
+                now
+        ));
     }
 
     private Set<Long> followedFanpages(Long userId) {
@@ -43,10 +47,10 @@ public class EventResponseEnricher {
                 : following.findFollowedFanpageIdsByUserId(userId, FollowingStatusEnum.FOLLOWING);
     }
 
-    private EventInfoDto withRegistrationInfo(EventInfoDto event, long count, Set<Long> followed, Instant now) {
+    private EventInfoDto withRegistrationInfo(EventInfoDto event, RegistrationCounts counts, Set<Long> followed, Instant now) {
         boolean followsFanpage = event.fanpageId() != null && followed.contains(event.fanpageId());
-        boolean full = event.capacity() != null && count >= event.capacity();
+        boolean full = event.capacity() != null && counts.total() >= event.capacity();
         boolean closed = event.dateClose() != null && !now.isBefore(event.dateClose());
-        return event.withRegistrationInfo(count, followsFanpage, full, closed);
+        return event.withRegistrationInfo(counts.total(), counts.male(), counts.female(), followsFanpage, full, closed);
     }
 }

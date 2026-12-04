@@ -35,6 +35,13 @@ public interface RegistrationJpaRepository extends JpaRepository<RegistrationJpa
             "AND UPPER(u.gender) = UPPER(:gender)")
     long countActiveRegistrationsByEventIdAndGender(@Param("eventId") Long eventId, @Param("gender") String gender);
 
+    @Query("SELECT r.id.eventId, UPPER(u.gender), COUNT(r) FROM RegistrationJpaEntity r " +
+            "LEFT JOIN r.user u " +
+            "WHERE r.id.eventId IN :eventIds " +
+            "AND r.status <> com.ddd.domain.enums.RegistrationStatusEnum.CANCELLED " +
+            "GROUP BY r.id.eventId, UPPER(u.gender)")
+    List<Object[]> countActiveRegistrationsByEventIdsGroupedByGender(@Param("eventIds") Collection<Long> eventIds);
+
     @Query("SELECT r FROM RegistrationJpaEntity r " +
             "WHERE r.id.eventId = :eventId " +
             "AND r.id.userId IN :userIds")

@@ -41,6 +41,10 @@ public interface EventJpaRepository extends JpaRepository<EventJpaEntity, Long>,
     @EntityGraph(attributePaths = {"eventType", "criteria", "fanpage", "semester", "school", "eventPoints", "eventPoints.pointCategory"})
     List<EventJpaEntity> findByIdInAndIsActiveTrue(java.util.Collection<Long> ids);
 
+    Optional<EventJpaEntity> findByIdAndIsActiveTrue(Long id);
+
+    List<EventJpaEntity> findAllByIdInAndIsActiveTrue(Collection<Long> ids);
+
     boolean existsByIdAndFanpageId(Long eventId, Long fanpageId);
 
     @EntityGraph(attributePaths = {"eventType", "criteria", "fanpage", "semester", "school", "eventPoints", "eventPoints.pointCategory"})

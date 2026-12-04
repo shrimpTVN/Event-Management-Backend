@@ -38,7 +38,9 @@ public record EventInfoDto(
         boolean genderConstraint,
         String violationReason,
         String fanpageAvatarUrl,
-        String orgName
+        String orgName,
+        Long maleRegisteredCount,
+        Long femaleRegisteredCount
 ) {
     public EventInfoDto(
             Long id, String name, String description, String location, Instant dateOpen, Instant dateClose,
@@ -53,16 +55,35 @@ public record EventInfoDto(
                 femaleQuantity, bannerUrl, status, eventTypeId, eventTypeName, criteriaId, criteriaName,
                 fanpageName, fanpageId, schoolId, schoolName, isActive, allowSelfCheck, semester, updatedAt,
                 eventPoints, registeredCount, isFollowFanpage, isFull, registrationClosed, genderConstraint,
-                null, null, null);
+                null, null, null, 0L, 0L);
     }
 
     public EventInfoDto withRegistrationInfo(long count, boolean followsFanpage, boolean full, boolean closed) {
+        return withRegistrationInfo(
+                count,
+                maleRegisteredCount != null ? maleRegisteredCount : 0L,
+                femaleRegisteredCount != null ? femaleRegisteredCount : 0L,
+                followsFanpage,
+                full,
+                closed
+        );
+    }
+
+    public EventInfoDto withRegistrationInfo(
+            long count,
+            long maleCount,
+            long femaleCount,
+            boolean followsFanpage,
+            boolean full,
+            boolean closed
+    ) {
         return new EventInfoDto(
                 id, name, description, location, dateOpen, dateClose, dateHappen,
                 capacity, maleQuantity, femaleQuantity, bannerUrl, status,
                 eventTypeId, eventTypeName, criteriaId, criteriaName, fanpageName,
                 fanpageId, schoolId, schoolName, isActive, allowSelfCheck, semester, updatedAt, eventPoints,
-                count, followsFanpage, full, closed, genderConstraint, violationReason, fanpageAvatarUrl, orgName
+                count, followsFanpage, full, closed, genderConstraint, violationReason, fanpageAvatarUrl, orgName,
+                maleCount, femaleCount
         );
     }
 

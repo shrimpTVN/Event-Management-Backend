@@ -39,7 +39,9 @@ public record EventResponseDto(
         boolean genderConstraint,
         String violationReason,
         String fanpageAvatarUrl,
-        String orgName
+        String orgName,
+        Long maleRegisteredCount,
+        Long femaleRegisteredCount
 ) {
     public EventResponseDto(
             Long id,
@@ -70,7 +72,7 @@ public record EventResponseDto(
     ) {
         this(id, name, description, location, dateOpen, dateClose, dateHappen, capacity, maleQuantity, femaleQuantity,
                 bannerUrl, status, eventTypeId, eventTypeName, criteriaId, criteriaName, fanpageName, fanpageId,
-                schoolId, schoolName, isActive, allowSelfCheck, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null);
+                schoolId, schoolName, isActive, allowSelfCheck, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null, 0L, 0L);
     }
 
     public EventResponseDto(
@@ -100,7 +102,7 @@ public record EventResponseDto(
     ) {
         this(id, name, description, location, dateOpen, dateClose, dateHappen, capacity, maleQuantity, femaleQuantity,
                 bannerUrl, status, eventTypeId, eventTypeName, criteriaId, criteriaName, fanpageName, fanpageId,
-                null, null, isActive, allowSelfCheck, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null);
+                null, null, isActive, allowSelfCheck, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null, 0L, 0L);
     }
 
     public EventResponseDto(
@@ -128,7 +130,7 @@ public record EventResponseDto(
             Instant updatedAt) {
         this(id, name, description, location, dateOpen, dateClose, dateHappen, capacity, maleQuantity, femaleQuantity,
                 bannerUrl, status, null, eventTypeName, null, criteriaName, fanpageName, fanpageId,
-                schoolId, schoolName, isActive, true, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null);
+                schoolId, schoolName, isActive, true, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null, 0L, 0L);
     }
 
     public EventResponseDto(
@@ -155,7 +157,7 @@ public record EventResponseDto(
             Instant updatedAt) {
         this(id, name, description, location, dateOpen, dateClose, dateHappen, capacity, maleQuantity, femaleQuantity,
                 bannerUrl, status, null, eventTypeName, null, criteriaName, fanpageName, fanpageId,
-                null, null, isActive, allowSelfCheck, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null);
+                null, null, isActive, allowSelfCheck, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null, 0L, 0L);
     }
 
     public EventResponseDto(
@@ -181,7 +183,7 @@ public record EventResponseDto(
             Instant updatedAt) {
         this(id, name, description, location, dateOpen, dateClose, dateHappen, capacity, maleQuantity, femaleQuantity,
                 bannerUrl, status, null, eventTypeName, null, criteriaName, fanpageName, fanpageId,
-                null, null, isActive, true, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null);
+                null, null, isActive, true, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null, 0L, 0L);
     }
 
     public EventResponseDto(
@@ -209,6 +211,6 @@ public record EventResponseDto(
             Instant updatedAt) {
         this(id, name, description, location, dateOpen, dateClose, dateHappen, capacity, maleQuantity, femaleQuantity,
                 bannerUrl, status, eventTypeId, eventTypeName, criteriaId, criteriaName, fanpageName, fanpageId,
-                null, null, isActive, true, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null);
+                null, null, isActive, true, semester, eventPoints, updatedAt, 0L, false, false, false, false, null, null, null, 0L, 0L);
     }
 }

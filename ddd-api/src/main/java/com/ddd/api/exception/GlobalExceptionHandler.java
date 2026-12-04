@@ -468,6 +468,20 @@ public class GlobalExceptionHandler {
                     ErrorCodeEnum.STAFF_PROFILE_ALREADY_EXISTS.getDefaultMessage(),
                     HttpStatus.CONFLICT
             );
+        } else if (msg.contains("uk_student_profile_student_id")) {
+            log.warn("Duplicate student_id constraint violation [{}]: {}", webRequest.getDescription(false), msg);
+            return wrapWithResponse(
+                    ErrorCodeEnum.STUDENT_ID_DUPLICATE.getCode(),
+                    ErrorCodeEnum.STUDENT_ID_DUPLICATE.getDefaultMessage(),
+                    HttpStatus.CONFLICT
+            );
+        } else if (msg.contains("uk_student_profile_user_id")) {
+            log.warn("Duplicate user_id student profile constraint violation [{}]: {}", webRequest.getDescription(false), msg);
+            return wrapWithResponse(
+                    ErrorCodeEnum.STUDENT_USER_ALREADY_LINKED.getCode(),
+                    ErrorCodeEnum.STUDENT_USER_ALREADY_LINKED.getDefaultMessage(),
+                    HttpStatus.CONFLICT
+            );
         }
 
         log.warn("Data integrity violation [{}]: {}", webRequest.getDescription(false), msg);

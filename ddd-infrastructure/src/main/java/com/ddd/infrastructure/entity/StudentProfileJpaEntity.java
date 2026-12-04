@@ -11,7 +11,13 @@ import org.hibernate.annotations.OnDeleteAction;
 @Getter
 @Setter
 @Entity
-@Table(name = "student_profiles")
+@Table(
+        name = "student_profiles",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_student_profile_user_id", columnNames = "user_id"),
+                @UniqueConstraint(name = "uk_student_profile_student_id", columnNames = "student_id")
+        }
+)
 public class StudentProfileJpaEntity extends BaseEntityJpa {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

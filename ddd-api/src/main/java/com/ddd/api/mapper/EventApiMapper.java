@@ -6,6 +6,7 @@ import com.ddd.api.dto.event.req.EventPointRequestDto;
 import com.ddd.api.dto.event.req.EventUpdateRequestDto;
 import com.ddd.api.dto.event.res.EventPointResponseDto;
 import com.ddd.api.dto.event.res.EventRecommendationResponseDto;
+import com.ddd.api.dto.event.res.EventRegistrationCountResponseDto;
 import com.ddd.api.dto.event.res.EventResponseDto;
 import com.ddd.api.dto.event.res.PointCategoryGainResponseDto;
 import com.ddd.api.dto.event.res.StoredEventStatusResponseDto;
@@ -32,6 +33,8 @@ public interface EventApiMapper {
     EventPointResponseDto toEventPointResponseDto(EventPointInfoDto eventPointInfoDto);
 
     EventResponseDto toResponseDto(EventInfoDto event);
+
+    EventRegistrationCountResponseDto toRegistrationCountResponseDto(EventRegistrationCountDto dto);
 
     StoredEventStatusResponseDto toStoredStatusResponseDto(StoredEventStatusDto dto);
 

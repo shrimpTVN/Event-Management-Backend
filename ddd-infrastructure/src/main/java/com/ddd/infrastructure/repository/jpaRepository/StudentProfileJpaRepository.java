@@ -13,6 +13,7 @@ import java.util.Optional;
 @Repository
 public interface StudentProfileJpaRepository extends JpaRepository<StudentProfileJpaEntity, Long> {
     boolean existsByStudentId(String studentId);
+    boolean existsByStudentIdIgnoreCase(String studentId);
     boolean existsByUserId(Long userId);
 
     @Query("SELECT s FROM StudentProfileJpaEntity s " +

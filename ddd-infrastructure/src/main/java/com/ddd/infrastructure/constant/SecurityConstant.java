@@ -61,6 +61,8 @@ public class SecurityConstant {
             "/api/users/me/security",
             "/users/me/staff-profile",
             "/api/users/me/staff-profile",
+            "/users/me/student-profile",
+            "/api/users/me/student-profile",
             "/api/events/fanpage-member/**",
             "/api/media/**",
             "/media/**",

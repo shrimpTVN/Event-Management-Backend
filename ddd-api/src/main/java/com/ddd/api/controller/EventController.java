@@ -7,6 +7,7 @@ import com.ddd.api.dto.event.req.EventUpdateRequestDto;
 import com.ddd.api.dto.event.req.EventVisibilityRequestDto;
 import com.ddd.api.dto.event.req.ViewedEventsRequestDto;
 import com.ddd.api.dto.event.res.EventRecommendationResponseDto;
+import com.ddd.api.dto.event.res.EventRegistrationCountResponseDto;
 import com.ddd.api.dto.event.res.EventResponseDto;
 import com.ddd.api.dto.event.res.StoredEventStatusResponseDto;
 import com.ddd.api.mapper.EventApiMapper;
@@ -17,6 +18,7 @@ import com.ddd.application.dto.event.StoredEventStatusDto;
 import com.ddd.application.dto.recommendation.EventRecommendationDto;
 import com.ddd.application.service.event.EventCommandService;
 import com.ddd.application.service.event.EventQueryService;
+import com.ddd.application.service.event.EventRegistrationCountQueryService;
 import com.ddd.application.service.event.DailyEventRecommendationService;
 import com.ddd.application.service.event.EventViewCommandService;
 import com.ddd.application.service.event.StoredEventCommandService;
@@ -33,6 +35,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/events")
 @RequiredArgsConstructor
@@ -44,14 +48,7 @@ public class EventController {
     private final DailyEventRecommendationService eventRecommendationService;
     private final EventApiMapper eventApiMapper;
     private final EventViewCommandService eventViewCommandService;
-
-    @PostMapping("/fanpage-member")
-    public BaseResponse<Long> createEvent(
-            @Valid @RequestBody EventCreateRequestDto eventCreateRequestDto) {
-        EventCreateDto createDto = eventApiMapper.toCreateDto(eventCreateRequestDto);
-        Long eventId = eventCommandService.createEvent(createDto);
-        return BaseResponse.of(eventId);
-    }
+    private final EventRegistrationCountQueryService eventRegistrationCountQueryService;
 
     @GetMapping({"", "/"})
     public BaseResponse<Page<EventResponseDto>> searchEvents(
@@ -82,6 +79,24 @@ public class EventController {
         return BaseResponse.of(eventApiMapper.toResponseDto(eventInfoDto));
     }
 
+    @GetMapping("/{id:[0-9]+}/registration-counts")
+    public BaseResponse<EventRegistrationCountResponseDto> getEventRegistrationCounts(
+            @PathVariable Long id) {
+        return BaseResponse.of(eventApiMapper.toRegistrationCountResponseDto(
+                eventRegistrationCountQueryService.getRegistrationCount(id)
+        ));
+    }
+
+    @GetMapping("/registration-counts")
+    public BaseResponse<List<EventRegistrationCountResponseDto>> getEventsRegistrationCounts(
+            @RequestParam(required = false) List<Long> ids) {
+        List<EventRegistrationCountResponseDto> counts = eventRegistrationCountQueryService.getRegistrationCounts(ids)
+                .stream()
+                .map(eventApiMapper::toRegistrationCountResponseDto)
+                .toList();
+        return BaseResponse.of(counts);
+    }
+
     @GetMapping("/fanpage/{fanpageId}")
     public BaseResponse<Page<EventResponseDto>> getAllEventInfoByFanpageId(
             @PathVariable Long fanpageId,
@@ -92,6 +107,48 @@ public class EventController {
         
         Page<EventInfoDto> eventInfoPage = eventQueryService.getAllEventsByFanpageId(fanpageId, page, size, sortBy, sortDir);
         return BaseResponse.of(eventInfoPage.map(eventApiMapper::toResponseDto));
+    }
+
+    @GetMapping("/{eventId}/is-stored")
+    public BaseResponse<StoredEventStatusResponseDto> isEventStored(
+            @PathVariable Long eventId,
+            Authentication authentication) {
+        String email = authentication.getName();
+        StoredEventStatusDto dto = storedEventQueryService.isEventStored(eventId, email);
+        return BaseResponse.of(eventApiMapper.toStoredStatusResponseDto(dto));
+    }
+
+    @GetMapping({"/me/stored", "/stored"})
+    public BaseResponse<Page<EventResponseDto>> getStoredEvents(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+        if (authentication == null || authentication.getName() == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        String email = authentication.getName();
+        Pageable pageable = ServiceUtil.createPageable(page, size, sortBy, sortDir);
+        Page<EventInfoDto> storedEvents = storedEventQueryService.getStoredEvents(email, pageable);
+        return BaseResponse.of(storedEvents.map(eventApiMapper::toResponseDto));
+    }
+
+    @GetMapping("/recommendations")
+    public BaseResponse<Page<EventRecommendationResponseDto>> getRecommendations(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<EventRecommendationDto> recommendations = eventRecommendationService.getRecommendations(pageable);
+        return BaseResponse.of(recommendations.map(eventApiMapper::toRecommendationResponseDto));
+    }
+
+    @PostMapping("/fanpage-member")
+    public BaseResponse<Long> createEvent(
+            @Valid @RequestBody EventCreateRequestDto eventCreateRequestDto) {
+        EventCreateDto createDto = eventApiMapper.toCreateDto(eventCreateRequestDto);
+        Long eventId = eventCommandService.createEvent(createDto);
+        return BaseResponse.of(eventId);
     }
 
     @PutMapping({"/fanpage-member/{id}"})
@@ -151,44 +208,12 @@ public class EventController {
         return BaseResponse.ok();
     }
 
-    @GetMapping("/{eventId}/is-stored")
-    public BaseResponse<StoredEventStatusResponseDto> isEventStored(
-            @PathVariable Long eventId,
-            Authentication authentication) {
-        String email = authentication.getName();
-        StoredEventStatusDto dto = storedEventQueryService.isEventStored(eventId, email);
-        return BaseResponse.of(eventApiMapper.toStoredStatusResponseDto(dto));
-    }
-
-    @GetMapping({"/me/stored", "/stored"})
-    public BaseResponse<Page<EventResponseDto>> getStoredEvents(
-            Authentication authentication,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDir) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new UnauthorizedException("Authentication required");
-        }
-        String email = authentication.getName();
-        Pageable pageable = ServiceUtil.createPageable(page, size, sortBy, sortDir);
-        Page<EventInfoDto> storedEvents = storedEventQueryService.getStoredEvents(email, pageable);
-        return BaseResponse.of(storedEvents.map(eventApiMapper::toResponseDto));
-    }
-
     @PostMapping("/views")
     public BaseResponse<Void> recordViews(@Valid @RequestBody ViewedEventsRequestDto request) {
         eventViewCommandService.recordViews(eventApiMapper.toViewedEventsDto(request));
         return BaseResponse.ok();
     }
 
-    @GetMapping("/recommendations")
-    public BaseResponse<Page<EventRecommendationResponseDto>> getRecommendations(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<EventRecommendationDto> recommendations = eventRecommendationService.getRecommendations(pageable);
-        return BaseResponse.of(recommendations.map(eventApiMapper::toRecommendationResponseDto));
-    }
+
 }
 

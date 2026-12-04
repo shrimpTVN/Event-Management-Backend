@@ -58,5 +58,7 @@ public interface EventDtoMapper {
     @Mapping(target = "isActive", source = "isActive")
     @Mapping(target = "eventPoints", source = "eventPoints")
     @Mapping(target = "status", source = "status")
+    @Mapping(target = "maleRegisteredCount", constant = "0L")
+    @Mapping(target = "femaleRegisteredCount", constant = "0L")
     EventInfoDto toInfoDto(EventJpaEntity entity);
 }

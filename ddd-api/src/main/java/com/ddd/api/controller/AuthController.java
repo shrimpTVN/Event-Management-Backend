@@ -79,7 +79,6 @@ public class AuthController {
                 .body(BaseResponse.ok());
     }
 
-
     @PostMapping("/send-otp")
     public BaseResponse<Void> sendOtp(@RequestBody @Valid SendOtpRequestDto requestDto) {
         otpCommandService.sendOtp(requestDto.email());

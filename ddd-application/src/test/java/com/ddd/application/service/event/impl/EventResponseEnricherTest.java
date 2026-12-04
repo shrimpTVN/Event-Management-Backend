@@ -28,8 +28,12 @@ class EventResponseEnricherTest {
     void enrichesSignedInPageWithOneQueryPerDataSourceAndPreservesPaging() {
         var pageable = PageRequest.of(1, 2);
         var events = new PageImpl<>(List.of(event(42L, 14L, NOW), event(57L, null, NOW.plusSeconds(1))), pageable, 9);
-        when(registrations.countActiveRegistrationsByEventIds(List.of(42L, 57L)))
-                .thenReturn(List.<Object[]>of(new Object[]{42L, 12L}));
+        when(registrations.countActiveRegistrationsByEventIdsGroupedByGender(List.of(42L, 57L)))
+                .thenReturn(List.of(
+                        new Object[]{42L, "MALE", 5L},
+                        new Object[]{42L, "FEMALE", 6L},
+                        new Object[]{42L, "OTHER", 1L}
+                ));
         when(following.findFollowedFanpageIdsByUserId(9L, FollowingStatusEnum.FOLLOWING))
                 .thenReturn(Set.of(14L));
 
@@ -39,26 +43,40 @@ class EventResponseEnricherTest {
         assertEquals(9, result.getTotalElements());
         var first = result.getContent().get(0);
         assertEquals(12L, first.registeredCount());
+        assertEquals(5L, first.maleRegisteredCount());
+        assertEquals(6L, first.femaleRegisteredCount());
         assertTrue(first.isFollowFanpage());
         assertTrue(first.isFull());
         assertTrue(first.registrationClosed());
+
         var second = result.getContent().get(1);
         assertEquals(57L, second.id());
         assertEquals(0L, second.registeredCount());
+        assertEquals(0L, second.maleRegisteredCount());
+        assertEquals(0L, second.femaleRegisteredCount());
         assertFalse(second.isFollowFanpage());
         assertFalse(second.isFull());
         assertFalse(second.registrationClosed());
-        verify(registrations).countActiveRegistrationsByEventIds(List.of(42L, 57L));
+
+        verify(registrations).countActiveRegistrationsByEventIdsGroupedByGender(List.of(42L, 57L));
         verify(following).findFollowedFanpageIdsByUserId(9L, FollowingStatusEnum.FOLLOWING);
         verifyNoMoreInteractions(registrations, following);
     }
 
     @Test
     void enrichesAnonymousDetailWithoutLookingUpFollows() {
-        when(registrations.countActiveRegistrationsByEventId(42L)).thenReturn(11L);
+        when(registrations.countActiveRegistrationsByEventIdsGroupedByGender(List.of(42L)))
+                .thenReturn(List.of(
+                        new Object[]{42L, "MALE", 4L},
+                        new Object[]{42L, "FEMALE", 5L},
+                        new Object[]{42L, null, 2L}
+                ));
+
         var result = enricher.enrich(event(42L, 14L, NOW.minusSeconds(1)), null);
 
         assertEquals(11L, result.registeredCount());
+        assertEquals(4L, result.maleRegisteredCount());
+        assertEquals(5L, result.femaleRegisteredCount());
         assertFalse(result.isFollowFanpage());
         assertFalse(result.isFull());
         assertTrue(result.registrationClosed());
@@ -67,13 +85,16 @@ class EventResponseEnricherTest {
 
     @Test
     void enrichesSignedInDetailWithFollowFanpageFlag() {
-        when(registrations.countActiveRegistrationsByEventId(42L)).thenReturn(3L);
+        when(registrations.countActiveRegistrationsByEventIdsGroupedByGender(List.of(42L)))
+                .thenReturn(List.<Object[]>of(new Object[]{42L, "FEMALE", 3L}));
         when(following.findFollowedFanpageIdsByUserId(9L, FollowingStatusEnum.FOLLOWING))
                 .thenReturn(Set.of(14L));
 
         var result = enricher.enrich(event(42L, 14L, NOW.plusSeconds(600)), 9L);
 
         assertEquals(3L, result.registeredCount());
+        assertEquals(0L, result.maleRegisteredCount());
+        assertEquals(3L, result.femaleRegisteredCount());
         assertTrue(result.isFollowFanpage());
         assertFalse(result.isFull());
         assertFalse(result.registrationClosed());

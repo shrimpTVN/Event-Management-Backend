@@ -4,6 +4,7 @@ import com.ddd.api.common.BaseResponse;
 import com.ddd.api.dto.fanpage.res.ManagedFanpageResponseDto;
 import com.ddd.api.dto.user.req.StaffProfileCreateRequestDto;
 import com.ddd.api.dto.user.req.StaffProfileUpdateRequestDto;
+import com.ddd.api.dto.user.req.StudentProfileCreateRequestDto;
 import com.ddd.api.dto.user.req.StudentProfileRequestDto;
 import com.ddd.api.dto.user.req.UpdateAvatarRequestDto;
 import com.ddd.api.dto.user.res.AccountSecurityResponseDto;
@@ -30,12 +31,14 @@ import com.ddd.application.service.user.AdminUserQueryService;
 import com.ddd.application.service.user.UserCommandService;
 import com.ddd.application.service.user.UserQueryService;
 import com.ddd.application.service.userprofile.StaffProfileCreationService;
+import com.ddd.application.service.userprofile.StudentProfileCommandService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -52,6 +55,7 @@ public class UserController {
     private final UserCommandService userCommandService;
     private final AccountSecurityQueryService accountSecurityQueryService;
     private final StaffProfileCreationService staffProfileCreationService;
+    private final StudentProfileCommandService studentProfileCommandService;
     private final FanpageRegistrationEligibilityService fanpageRegistrationEligibilityService;
     private final FanpageQueryService fanpageQueryService;
     private final FanpageApiMapper fanpageApiMapper;
@@ -70,15 +74,6 @@ public class UserController {
         ));
     }
 
-    @PostMapping("/me/staff-profile")
-    @ResponseStatus(HttpStatus.CREATED)
-    public BaseResponse<StaffProfileResponseDto> createStaffProfile(
-            @RequestBody @Valid StaffProfileCreateRequestDto requestDto) {
-        StaffProfileSummaryDto summary = staffProfileCreationService.createForCurrentUser(
-                staffProfileApiMapper.toStaffProfileCreateDto(requestDto));
-        return BaseResponse.of(staffProfileApiMapper.toStaffProfileResponseDto(summary));
-    }
-
     @GetMapping("/me/security")
     public ResponseEntity<BaseResponse<AccountSecurityResponseDto>> getAccountSecurity() {
         boolean hasPassword = accountSecurityQueryService.hasPassword();
@@ -93,25 +88,17 @@ public class UserController {
         return BaseResponse.of(staffProfileApiMapper.toStaffProfileResponseDto(summary));
     }
 
-    @PatchMapping("/me/staff-profile")
-    public BaseResponse<StaffProfileResponseDto> updateStaffProfile(
-            @RequestBody @Valid StaffProfileUpdateRequestDto requestDto) {
-        StaffProfileSummaryDto summary = userCommandService.updateStaffProfile(
-                staffProfileApiMapper.toStaffProfileUpdateDto(requestDto));
-        return BaseResponse.of(staffProfileApiMapper.toStaffProfileResponseDto(summary));
+    @GetMapping("/me/profile")
+    public BaseResponse<UserInfoResponseDto> getUserProfile(Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        UserInfoDto userInfo = userQueryService.getCurrentUserProfileByEmail(email);
+        return BaseResponse.of(userInfoApiMapper.toUserInfoResponseDto(userInfo));
     }
 
     @GetMapping("/search-users")
     public BaseResponse<List<UserResponseDto>> searchUsers(@RequestParam(required = false) String keyword) {
         List<UserSummaryDto> users = userQueryService.searchUsers(keyword);
         return BaseResponse.of(users.stream().map(userApiMapper::toUserResponseDto).toList());
-    }
-
-    @GetMapping("/me/profile")
-    public BaseResponse<UserInfoResponseDto> getUserProfile(Authentication authentication) {
-        String email = authentication != null ? authentication.getName() : null;
-        UserInfoDto userInfo = userQueryService.getCurrentUserProfileByEmail(email);
-        return BaseResponse.of(userInfoApiMapper.toUserInfoResponseDto(userInfo));
     }
 
     @GetMapping("/admin/profiles")
@@ -155,6 +142,33 @@ public class UserController {
     public BaseResponse<StudentProfileResponseDto> getAdminProfileById(@PathVariable Long id) {
         StudentProfileSummaryDto summary = userQueryService.getProfileStudentById(id);
         return BaseResponse.of(studentProfileApiMapper.toStudentProfileResponseDto(summary));
+    }
+
+    @PostMapping("/me/staff-profile")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BaseResponse<StaffProfileResponseDto> createStaffProfile(
+            @RequestBody @Valid StaffProfileCreateRequestDto requestDto) {
+        StaffProfileSummaryDto summary = staffProfileCreationService.createForCurrentUser(
+                staffProfileApiMapper.toStaffProfileCreateDto(requestDto));
+        return BaseResponse.of(staffProfileApiMapper.toStaffProfileResponseDto(summary));
+    }
+
+    @PostMapping("/me/student-profile")
+    @PreAuthorize("hasRole('STUDENT')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BaseResponse<StudentProfileResponseDto> createStudentProfile(
+            @RequestBody @Valid StudentProfileCreateRequestDto requestDto) {
+        StudentProfileSummaryDto summary = studentProfileCommandService.createStudentProfile(
+                studentProfileApiMapper.toStudentProfileCreateDto(requestDto));
+        return BaseResponse.of(studentProfileApiMapper.toStudentProfileResponseDto(summary));
+    }
+
+    @PatchMapping("/me/staff-profile")
+    public BaseResponse<StaffProfileResponseDto> updateStaffProfile(
+            @RequestBody @Valid StaffProfileUpdateRequestDto requestDto) {
+        StaffProfileSummaryDto summary = userCommandService.updateStaffProfile(
+                staffProfileApiMapper.toStaffProfileUpdateDto(requestDto));
+        return BaseResponse.of(staffProfileApiMapper.toStaffProfileResponseDto(summary));
     }
 
     @PutMapping("/me/profile")
