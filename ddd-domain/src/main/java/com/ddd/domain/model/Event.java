@@ -88,7 +88,8 @@ public class Event extends BaseModel {
         if (femaleQuantity == null || femaleQuantity < 0) {
             throw BusinessException.withField("femaleQuantity", "Male and female quantities must be non-negative");
         }
-        if (maleQuantity + femaleQuantity > capacity) {
+
+        if ( genderConstraint && (maleQuantity + femaleQuantity > capacity)) {
             String message = String.format(
                     "Total male and female quantities (%d) cannot exceed event capacity (%d)",
                     maleQuantity + femaleQuantity,
